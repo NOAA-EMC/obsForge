@@ -41,6 +41,15 @@ namespace obsforge {
       // Convert errRatio from meters per day to meters per second
       errRatio /= 86400.0;
 
+      // SWH obs. error (meters) and error ratio (meters per day, defaults to "error ratio")
+      const float swhError = fullConfig_.getFloat("swh error", 0.25);
+      float swhErrRatio = fullConfig_.getFloat("swh error ratio", errRatio * 86400.0);
+      swhErrRatio /= 86400.0;
+
+      // Obs variables: ADT is the primary one, SWH is stored in the additional columns
+      const std::vector<std::string> obsVariableNames = {"absoluteDynamicTopography",
+                                                         "waveHeightSignificant"};
+
       // SSHA field: ssha_karin_2 (model wet troposphere, default) or ssha_karin (radiometer)
       // Any other field (e.g. ssh_karin, relative to the ellipsoid) would not give an ADT
       const std::string sshaName = fullConfig_.getString("ssha variable", "ssha_karin_2");
@@ -50,10 +59,7 @@ namespace obsforge {
       std::vector<std::string> intMetadataNames = {"cycle", "pass", "mission", "oceanBasin"};
 
       // Set the float metadata name
-      std::vector<std::string> floatMetadataNames = {"mdt", "crossTrackDistance",
-                                                     "waveHeightSignificant", "windSpeed",
-                                                     "waveDirectionMean", "distanceToCoastline",
-                                                     "backscatter"};
+      std::vector<std::string> floatMetadataNames = {"mdt", "crossTrackDistance"};
 
       // Open the NetCDF file in read-only mode
       netCDF::NcFile ncFile(fileName, netCDF::NcFile::read);
@@ -76,7 +82,8 @@ namespace obsforge {
       // Nothing to read in an empty granule
       if (nSwath == 0) {
         oops::Log::warning() << "Empty swath in " << fileName << std::endl;
-        obsforge::preproc::iodavars::IodaVars iodaVars(0, 1, floatMetadataNames, intMetadataNames);
+        obsforge::preproc::iodavars::IodaVars iodaVars(0, 1, floatMetadataNames, intMetadataNames,
+                                                       obsVariableNames);
         iodaVars.referenceDate_ = refDate;
         return iodaVars;
       }
@@ -90,17 +97,16 @@ namespace obsforge {
       std::vector<double> mdt = readSwathVar<int16_t>(ncFile, "mean_dynamic_topography", &valid);
       std::vector<double> xtrack = readSwathVar<float>(ncFile, "cross_track_distance", &valid);
 
-      // Auxiliary KaRIn fields, carried as metadata only. Each has its own validity so that
-      // a missing value (or a missing variable) never rejects the ADT observation.
-      std::vector<bool> swhValid, windValid, mwdValid, dtcValid, sig0Valid;
-      std::vector<double> swh = readSwathAux<uint16_t>(ncFile, "swh_karin", nSwath, &swhValid);
-      std::vector<double> wind =
-        readSwathAux<uint16_t>(ncFile, "wind_speed_karin", nSwath, &windValid);
-      std::vector<double> mwd =
-        readSwathAux<uint16_t>(ncFile, "mean_wave_direction", nSwath, &mwdValid);
-      std::vector<double> dtc =
-        readSwathAux<int16_t>(ncFile, "distance_to_coast", nSwath, &dtcValid);
-      std::vector<double> sig0 = readSwathAux<float>(ncFile, "sig0_karin", nSwath, &sig0Valid);
+      // SWH has its own validity so that a missing SWH never rejects the ADT observation
+      std::vector<bool> swhValid(nSwath, true);
+      std::vector<double> swh = readSwathVar<uint16_t>(ncFile, "swh_karin", &swhValid);
+      // SWH quality flag, 0 is good. Only used if present in the file.
+      std::vector<uint32_t> swhQual(nSwath, 0);
+      if (ncFile.getVars().count("swh_karin_qual")) {
+        swhQual = readSwathFlag<uint32_t>(ncFile, "swh_karin_qual", nSwath);
+      } else {
+        oops::Log::info() << "swh_karin_qual not found, SWH QC on fill values only" << std::endl;
+      }
 
       // Quality and surface flags, 0 is good/open ocean/no ice/no rain for all of them.
       // Fill values are non-zero and are rejected as well.
@@ -131,13 +137,8 @@ namespace obsforge {
       std::vector<std::vector<float>> lon2d(nLines, std::vector<float>(nPixels));
       std::vector<std::vector<float>> xtrack2d(nLines, std::vector<float>(nPixels));
       std::vector<std::vector<double>> seconds2d(nLines, std::vector<double>(nPixels));
-      // Auxiliary fields: wave direction as unit vector components, sig0 in linear units
+      std::vector<std::vector<int>> swhMask(nLines, std::vector<int>(nPixels));
       std::vector<std::vector<double>> swh2d(nLines, std::vector<double>(nPixels));
-      std::vector<std::vector<double>> wind2d(nLines, std::vector<double>(nPixels));
-      std::vector<std::vector<double>> mwdCos2d(nLines, std::vector<double>(nPixels));
-      std::vector<std::vector<double>> mwdSin2d(nLines, std::vector<double>(nPixels));
-      std::vector<std::vector<double>> dtc2d(nLines, std::vector<double>(nPixels));
-      std::vector<std::vector<double>> sig02d(nLines, std::vector<double>(nPixels));
       size_t index = 0;
       for (int i = 0; i < nLines; i++) {
         for (int j = 0; j < nPixels; j++) {
@@ -148,44 +149,26 @@ namespace obsforge {
           lon2d[i][j] = static_cast<float>(lon[index] >= 180.0 ? lon[index] - 360.0 : lon[index]);
           xtrack2d[i][j] = static_cast<float>(xtrack[index]);
           seconds2d[i][j] = time[i];
-          swh2d[i][j] = swh[index];
-          wind2d[i][j] = wind[index];
-          mwdCos2d[i][j] = std::cos(mwd[index] * M_PI / 180.0);
-          mwdSin2d[i][j] = std::sin(mwd[index] * M_PI / 180.0);
-          dtc2d[i][j] = dtc[index];
-          sig02d[i][j] = sig0[index];
 
           // Basic QC
           mask[i][j] = (valid[index] && time[i] != timeFillValue &&
                         sshaQual[index] == 0 && xoverQual[index] == 0 &&
                         surfaceFlag[index] == 0 && iceFlag[index] == 0 && rainFlag[index] == 0 &&
                         adt2d[i][j] > -4.0 && adt2d[i][j] < 4.0) ? 1 : 0;
+
+          // SWH QC, only at valid ADT locations
+          swh2d[i][j] = swh[index];
+          swhMask[i][j] = (mask[i][j] == 1 && swhValid[index] && swhQual[index] == 0 &&
+                           swh[index] >= 0.0 && swh[index] <= 35.0) ? 1 : 0;
           index++;
         }
       }
 
-      // Per-field masks for the auxiliary fields: valid ADT obs and valid auxiliary value
-      std::vector<std::vector<int>> swhMask = auxMask(mask, swhValid);
-      std::vector<std::vector<int>> windMask = auxMask(mask, windValid);
-      std::vector<std::vector<int>> mwdMask = auxMask(mask, mwdValid);
-      std::vector<std::vector<int>> dtcMask = auxMask(mask, dtcValid);
-      std::vector<std::vector<int>> sig0Mask = auxMask(mask, sig0Valid);
-
       // Superobing over (stride x stride) boxes of swath pixels
       if ( fullConfig_.has("binning") ) {
-        // Auxiliary fields are binned with their own masks, so that their fill values are
-        // never averaged in. Empty bins come back as -9999 and are flagged as missing below.
+        // SWH is binned with its own mask so that its fill values are never averaged in,
+        // empty bins come back as -9999
         swh2d = binSwath(swh2d, swhMask);
-        wind2d = binSwath(wind2d, windMask);
-        mwdCos2d = binSwath(mwdCos2d, mwdMask);
-        mwdSin2d = binSwath(mwdSin2d, mwdMask);
-        dtc2d = binSwath(dtc2d, dtcMask);
-        sig02d = binSwath(sig02d, sig0Mask);
-        swhMask = binnedMask(swh2d);
-        windMask = binnedMask(wind2d);
-        mwdMask = binnedMask(mwdCos2d);
-        dtcMask = binnedMask(dtc2d);
-        sig0Mask = binnedMask(sig02d);
 
         // Average the longitude as a unit vector to avoid issues at the dateline.
         // Done in double precision so that the float results do not depend on the
@@ -210,10 +193,12 @@ namespace obsforge {
 
         // Bins with less than "min number of obs" are set to -9999
         mask.assign(adt2d.size(), std::vector<int>(adt2d[0].size()));
+        swhMask.assign(adt2d.size(), std::vector<int>(adt2d[0].size()));
         lon2d.assign(adt2d.size(), std::vector<float>(adt2d[0].size()));
         for (size_t i = 0; i < adt2d.size(); i++) {
           for (size_t j = 0; j < adt2d[0].size(); j++) {
             mask[i][j] = (adt2d[i][j] != -9999.0) ? 1 : 0;
+            swhMask[i][j] = (mask[i][j] == 1 && swh2d[i][j] != -9999.0) ? 1 : 0;
             lon2d[i][j] = static_cast<float>(std::atan2(sinlon2d[i][j], coslon2d[i][j]) * 180.0 / M_PI);
           }
         }
@@ -226,7 +211,8 @@ namespace obsforge {
       }
 
       // Create instance of iodaVars object
-      obsforge::preproc::iodavars::IodaVars iodaVars(nobs, 1, floatMetadataNames, intMetadataNames);
+      obsforge::preproc::iodavars::IodaVars iodaVars(nobs, 1, floatMetadataNames, intMetadataNames,
+                                                     obsVariableNames);
       iodaVars.referenceDate_ = refDate;
 
       // Mission index, continues the altimeter list of Rads2Ioda
@@ -249,23 +235,19 @@ namespace obsforge {
           iodaVars.obsVal_(loc)    = adt2d[i][j];
           iodaVars.obsError_(loc)  = 0.1;  // only within DA window
           iodaVars.preQc_(loc)     = 0;
+          // SWH, missing with PreQC = 1 where it is not valid
+          if (swhMask[i][j]) {
+            iodaVars.obsValAdditional_(loc, 0)   = static_cast<float>(swh2d[i][j]);
+            iodaVars.obsErrorAdditional_(loc, 0) = swhError;
+            iodaVars.preQcAdditional_(loc, 0)    = 0;
+          } else {
+            iodaVars.obsValAdditional_(loc, 0)   = missing;
+            iodaVars.obsErrorAdditional_(loc, 0) = missing;
+            iodaVars.preQcAdditional_(loc, 0)    = 1;
+          }
           // Store optional metadata, set ocean basins to -999 for now
           iodaVars.intMetadata_.row(loc) << cycle, pass, missionIndex, -999;
-          // Auxiliary metadata, missing where the field is missing
-          const float swhOut = swhMask[i][j] ? static_cast<float>(swh2d[i][j]) : missing;
-          const float windOut = windMask[i][j] ? static_cast<float>(wind2d[i][j]) : missing;
-          float mwdOut = missing;
-          if (mwdMask[i][j]) {
-            double dir = std::atan2(mwdSin2d[i][j], mwdCos2d[i][j]) * 180.0 / M_PI;
-            if (dir < 0.0) dir += 360.0;
-            mwdOut = static_cast<float>(dir);
-          }
-          const float dtcOut = dtcMask[i][j] ? static_cast<float>(dtc2d[i][j]) : missing;
-          // sig0 from linear units to dB
-          const float sig0Out = (sig0Mask[i][j] && sig02d[i][j] > 0.0) ?
-            static_cast<float>(10.0 * std::log10(sig02d[i][j])) : missing;
-          iodaVars.floatMetadata_.row(loc) << mdt2d[i][j], xtrack2d[i][j],
-                                              swhOut, windOut, mwdOut, dtcOut, sig0Out;
+          iodaVars.floatMetadata_.row(loc) << mdt2d[i][j], xtrack2d[i][j];
           loc++;
         }
       }
@@ -278,6 +260,14 @@ namespace obsforge {
         oops::Log::info() << "datetime_ is empty" << std::endl;
       } else {
         iodaVars.reDate(windowBegin_, windowEnd_, extractedDate, errRatio);
+        // reDate only inflates the primary (ADT) error, inflate the SWH error the same way
+        for (int k = 0; k < iodaVars.location_; k++) {
+          if (iodaVars.preQcAdditional_(k, 0) != 0) continue;
+          const int64_t deltaT =
+            std::abs(iodaVars.datetime_(k) - iodaVars.originalDatetime_(k));
+          // reDate moves out of window obs one second inside the window
+          if (deltaT > 1) iodaVars.obsErrorAdditional_(k, 0) += swhErrRatio * (deltaT - 1);
+        }
       }
 
       return iodaVars;
@@ -306,45 +296,6 @@ namespace obsforge {
         binned[i].insert(binned[i].end(), binnedRight[i].begin(), binnedRight[i].end());
       }
       return binned;
-    }
-
-    // Combine the ADT mask with the validity of an auxiliary field
-    std::vector<std::vector<int>> auxMask(const std::vector<std::vector<int>> & mask,
-                                          const std::vector<bool> & auxValid) const {
-      std::vector<std::vector<int>> out(mask);
-      size_t index = 0;
-      for (auto & row : out) {
-        for (int & m : row) {
-          m = (m == 1 && auxValid[index]) ? 1 : 0;
-          index++;
-        }
-      }
-      return out;
-    }
-
-    // Validity of a binned field, empty bins are set to -9999 by subsample2D
-    std::vector<std::vector<int>> binnedMask(const std::vector<std::vector<double>> & field) const {
-      std::vector<std::vector<int>> out(field.size(), std::vector<int>(field[0].size()));
-      for (size_t i = 0; i < field.size(); i++) {
-        for (size_t j = 0; j < field[0].size(); j++) {
-          out[i][j] = (field[i][j] != -9999.0) ? 1 : 0;
-        }
-      }
-      return out;
-    }
-
-    // Read an optional auxiliary (num_lines, num_pixels) variable. auxValid is false where
-    // the fill value is found, or everywhere if the variable is not in the file.
-    template <typename T>
-    std::vector<double> readSwathAux(const netCDF::NcFile & ncFile, const std::string & varName,
-                                     const size_t nSwath, std::vector<bool> * auxValid) const {
-      auxValid->assign(nSwath, true);
-      if (ncFile.getVars().count(varName) == 0) {
-        oops::Log::info() << varName << " not found, set to missing" << std::endl;
-        auxValid->assign(nSwath, false);
-        return std::vector<double>(nSwath, 0.0);
-      }
-      return readSwathVar<T>(ncFile, varName, auxValid);
     }
 
     // Get a variable and check that it is defined on the (num_lines, num_pixels) swath
