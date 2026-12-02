@@ -1,9 +1,5 @@
 #pragma once
 
-#include "NetCDFToIodaConverter.h"
-
-#include "oops/util/Logger.h"
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -19,10 +15,12 @@
 #include <vector>
 
 #include "eckit/config/LocalConfiguration.h"
+#include "oops/util/Logger.h"
 
 #include "ioda/Group.h"
 #include "ioda/ObsGroup.h"
 
+#include "NetCDFToIodaConverter.h"
 #include "superob.h"
 #include "util.h"
 
@@ -60,7 +58,7 @@ class Goesaod2Ioda : public NetCDFToIodaConverter {
     // --------------------------------------------------------------------
     // Read raw variables.
     //
-    // AOD is ushort:
+    // AOD is uint16_t:
     //   physical AOD = raw * scale_factor + add_offset
     //
     // DQF is ubyte:
@@ -69,19 +67,19 @@ class Goesaod2Ioda : public NetCDFToIodaConverter {
     //   2 = low quality
     //   3 = no retrieval
     //
-    // x and y are short fixed-grid coordinates.
+    // x and y are int16_t fixed-grid coordinates.
     // Their scale_factor and add_offset attributes are used
     // to convert raw values to scan angles.
     // --------------------------------------------------------------------
 
-    std::vector<unsigned short> aodRaw(
+    std::vector<uint16_t> aodRaw(
         static_cast<std::size_t>(dimRow) * dimCol);
 
     std::vector<unsigned char> dqf(
         static_cast<std::size_t>(dimRow) * dimCol);
 
-    std::vector<short> xRaw(dimCol);
-    std::vector<short> yRaw(dimRow);
+    std::vector<int16_t> xRaw(dimCol);
+    std::vector<int16_t> yRaw(dimRow);
 
     ncFile.getVar("AOD").getVar(aodRaw.data());
     ncFile.getVar("DQF").getVar(dqf.data());
@@ -245,7 +243,7 @@ class Goesaod2Ioda : public NetCDFToIodaConverter {
     std::mt19937 gen(rd());
     std::uniform_real_distribution<> dis(0.0, 1.0);
 
-    unsigned short aodFillValue = 0;
+    uint16_t aodFillValue = 0;
     double aodScale = 0.0;
     double aodOffset = 0.0;
 
@@ -262,8 +260,6 @@ class Goesaod2Ioda : public NetCDFToIodaConverter {
     aodVar.getAtt("scale_factor").getValues(&aodScale);
     aodVar.getAtt("add_offset").getValues(&aodOffset);
 
-
-
     int nHighQuality = 0;
     int nValid = 0;
 
@@ -272,7 +268,7 @@ class Goesaod2Ioda : public NetCDFToIodaConverter {
         const std::size_t index =
             static_cast<std::size_t>(i) * dimCol + j;
 
-        const unsigned short rawAod = aodRaw[index];
+        const uint16_t rawAod = aodRaw[index];
         const int qc = static_cast<int>(dqf[index]);
 
         // Missing AOD.

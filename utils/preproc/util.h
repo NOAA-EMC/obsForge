@@ -452,7 +452,6 @@ namespace obsforge {
           double r_pol,
           std::vector<std::vector<double>>* abi_lat,
           std::vector<std::vector<double>>* abi_lon) {
-
         // Validate input dimensions and parameters.
         if (x_coordinate_2d.empty() ||
             y_coordinate_2d.empty() ||
