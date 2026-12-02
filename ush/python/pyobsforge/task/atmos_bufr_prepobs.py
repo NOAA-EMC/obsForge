@@ -181,7 +181,6 @@ class AtmosBufrObsPrep(Task):
                 src = os.path.join(spoc_src, "config", "atmosphere", f)
                 dest = os.path.join(spoc_dest, "config", "atmosphere", os.path.basename(src))
                 copylist.append([src, dest])
-                staged_mappings.append(dest)
                 all_staged_mappings.append(dest)
 
             # Stage script files

@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 from types import SimpleNamespace
 import shutil
 
@@ -11,7 +12,8 @@ from pyobsforge.task import atmos_bufr_prepobs
 def test_initialize_without_available_observations(tmp_path, monkeypatch, observations):
     task = atmos_bufr_prepobs.AtmosBufrObsPrep.__new__(atmos_bufr_prepobs.AtmosBufrObsPrep)
     task.task_config = SimpleNamespace(
-        observations=observations, COMIN_OBSPROC=str(tmp_path), OPREFIX="gdas.t00z."
+        observations=observations, COMIN_OBSPROC=str(tmp_path), OPREFIX="gdas.t00z.",
+        DATA=str(tmp_path), HOMEobsforge=str(tmp_path)
     )
     monkeypatch.setattr(atmos_bufr_prepobs, "FileHandler", lambda operations: SimpleNamespace(sync=lambda: None))
 
@@ -46,6 +48,8 @@ def test_initialize_updates_all_staged_mappings(tmp_path, monkeypatch):
 
     def file_handler(operations):
         def sync():
+            for directory in operations.get("mkdir", []):
+                Path(directory).mkdir(parents=True, exist_ok=True)
             for src, dest in operations.get("copy_opt", []):
                 shutil.copyfile(src, dest)
         return SimpleNamespace(sync=sync)
@@ -65,4 +69,4 @@ def test_initialize_updates_all_staged_mappings(tmp_path, monkeypatch):
 
     assert set(task.script2netcdf_obs) == {"first", "second"}
     for name in ("first", "second"):
-        assert (data_dir / f"{name}.yaml").read_text() == "2026-12-02T00:00:00Z"
+        assert (data_dir / "spoc" / "dump" / "config" / "atmosphere" / f"{name}.yaml").read_text() == "2026-12-02T00:00:00Z"
