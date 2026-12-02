@@ -1,5 +1,7 @@
 #pragma once
 
+#include <netcdf>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -7,7 +9,6 @@
 #include <iomanip>
 #include <iostream>
 #include <limits>
-#include <netcdf>
 #include <random>
 #include <sstream>
 #include <stdexcept>
@@ -559,7 +560,6 @@ class Goesaod2Ioda : public NetCDFToIodaConverter {
 
     return iodaVars;
   }
-
 };  // class Goesaod2Ioda
 
 }  // namespace obsforge
