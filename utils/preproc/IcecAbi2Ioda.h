@@ -12,7 +12,7 @@
 
 #include <Eigen/Dense>    // NOLINT
 
-#include "ioda/../../../../core/IodaUtils.h"  // TODO(All): Use a better way in all converters
+#include "ioda/core/IodaUtils.h"
 #include "ioda/Group.h"
 #include "ioda/ObsGroup.h"
 

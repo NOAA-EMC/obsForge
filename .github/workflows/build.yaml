@@ -1,8 +1,18 @@
 on: [pull_request]
 
+env:
+  BASE_IMAGE: jcsda/docker-gnu-openmpi-dev:latest
+  # Built by build-jedi-container.yaml: BASE_IMAGE with jedicmake, bufr-query,
+  # oops and ioda installed in /opt/jedi
+  JEDI_IMAGE: ghcr.io/noaa-emc/obsforge:latest
+  JEDI_REPOS: jedicmake bufr-query oops ioda
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
       - name: Free Up Space
         run: |
@@ -13,35 +23,54 @@ jobs:
           echo "After cleanup:"
           df -h
 
-      - name: Cache Docker Image
-        uses: actions/cache@v3
-        with:
-          path: /tmp/.docker-cache
-          key: docker-${{ runner.os }}-jcsda/docker-gnu-openmpi-dev
-          restore-keys: |
-            docker-${{ runner.os }}-
-
-      - name: Load Cached Docker Image
-        run: |
-          mkdir -p /tmp/.docker-cache
-          if [ -f /tmp/.docker-cache/jcsda/docker-gnu-openmpi-dev.tar ]; then
-            docker load -i /tmp/.docker-cache/jcsda/docker-gnu-openmpi-dev.tar || true
-          fi
-
-      - name: Pull or Use Cached Image
-        run: |
-          docker pull jcsda/docker-gnu-openmpi-dev:latest || true
-          mkdir -p /tmp/.docker-cache/jcsda/
-          docker save -o /tmp/.docker-cache/jcsda/docker-gnu-openmpi-dev.tar jcsda/docker-gnu-openmpi-dev:latest
-
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
         with:
           submodules: recursive
 
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        continue-on-error: true
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Use the prebuilt JEDI libraries only if they were built from the same
+      # submodule commits as this pull request; otherwise build everything.
+      - name: Choose container
+        id: image
+        run: |
+          IMAGE=${BASE_IMAGE}
+          BUILD_JEDI=ON
+          if docker pull ${JEDI_IMAGE}; then
+            HASHES=$(docker run --rm ${JEDI_IMAGE} cat /opt/jedi/etc/jedi_repo_hashes.txt || true)
+            MATCH=true
+            for repo in ${JEDI_REPOS}; do
+              WANT=$(git -C sorc/${repo} rev-parse HEAD)
+              HAVE=$(echo "${HASHES}" | awk -v r=${repo} '$1 == r {print $2}')
+              if [ "${WANT}" != "${HAVE}" ]; then
+                echo "${repo} differs from the container (${HAVE:-missing} -> ${WANT})"
+                MATCH=false
+              fi
+            done
+            if ${MATCH}; then
+              IMAGE=${JEDI_IMAGE}
+              BUILD_JEDI=OFF
+            fi
+          else
+            echo "Could not pull ${JEDI_IMAGE}"
+          fi
+          if [ ${BUILD_JEDI} = ON ]; then
+            docker pull ${BASE_IMAGE}
+          fi
+          echo "Using ${IMAGE} with BUILD_JEDI=${BUILD_JEDI}"
+          echo "image=${IMAGE}" >> $GITHUB_OUTPUT
+          echo "build_jedi=${BUILD_JEDI}" >> $GITHUB_OUTPUT
+
       - name: Build inside Docker container
         run: |
-          docker run --rm -v ${{ github.workspace }}:/workspace -w /workspace jcsda/docker-gnu-openmpi-dev:latest /bin/bash -c "
+          docker run --rm -v ${{ github.workspace }}:/workspace -w /workspace ${{ steps.image.outputs.image }} /bin/bash -c "
 
             echo '===== Preparing for pytest =====' &&
             apt-get update &&
@@ -54,7 +83,7 @@ jobs:
             echo '===== Building C++ code =====' &&
             mkdir -p build &&
             cd build &&
-            cmake -DSKIP_DOWNLOAD_TEST_DATA=ON /workspace/bundle &&
+            cmake -DSKIP_DOWNLOAD_TEST_DATA=ON -DBUILD_JEDI=${{ steps.image.outputs.build_jedi }} /workspace/bundle &&
             make -j\$(nproc) &&
 
             echo '===== Running C++ tests (ctest) =====' &&
@@ -63,5 +92,3 @@ jobs:
             echo '===== Running pytest =====' &&
             cd /workspace &&
             pytest scripts/tests --disable-warnings -v"
-
-

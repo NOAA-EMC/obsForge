@@ -1,3 +1,14 @@
+# Symlink each file listed after src and dst from src to dst. oops defines the
+# same function, but only when it is built in the same bundle.
+function(CREATE_SYMLINK src dst)
+  foreach (FILENAME ${ARGN})
+    execute_process(
+      COMMAND ${CMAKE_COMMAND} -E create_symlink
+      ${src}/${FILENAME} ${dst}/${FILENAME}
+    )
+  endforeach(FILENAME)
+endfunction(CREATE_SYMLINK)
+
 #eT Create Data directory for test input config and symlink all files
 list( APPEND utils_test_input
   testinput/obsforge_rads2ioda.yaml
