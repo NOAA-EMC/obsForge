@@ -79,6 +79,7 @@ class AtmosBufrObsPrep(Task):
         self.script2netcdf_obs = {}
         copylist = []
         sub_dir_list = []
+        staged_mappings = []
 
         for ob_name, ob_data in self.task_config.observations.items():
             logger.debug(f"Processing observation: {ob_name}: {ob_data}")
@@ -125,7 +126,7 @@ class AtmosBufrObsPrep(Task):
             if isinstance(script_files, str):
                 script_files = [script_files]
 
-            staged_inputs, staged_mappings, staged_scripts = [], [], []
+            staged_inputs, staged_scripts = [], []
 
             # Stage BUFR input files
             for f in input_files:
