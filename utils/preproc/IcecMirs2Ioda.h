@@ -13,7 +13,7 @@
 
 #include <Eigen/Dense>    // NOLINT
 
-#include "ioda/../../../../core/IodaUtils.h"
+#include "ioda/core/IodaUtils.h"
 #include "ioda/Group.h"
 #include "ioda/ObsGroup.h"
 

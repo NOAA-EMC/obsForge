@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "ioda/../../../../core/IodaUtils.h"
+#include "ioda/core/IodaUtils.h"
 #include "oops/util/dateFunctions.h"
 
 namespace obsforge {
