@@ -99,6 +99,7 @@ class AtmosBufrObsPrep(Task):
         self.script2netcdf_obs = {}
         copylist = []
         sub_dir_list = []
+        all_staged_mappings = []
 
         # SPOC scripts are run as modules of the spoc package (spoc.dump.scripts...),
         # so they are staged into the same layout under DATA. They find their mapping
@@ -181,6 +182,7 @@ class AtmosBufrObsPrep(Task):
                 dest = os.path.join(spoc_dest, "config", "atmosphere", os.path.basename(src))
                 copylist.append([src, dest])
                 staged_mappings.append(dest)
+                all_staged_mappings.append(dest)
 
             # Stage script files
             for f in script_files:
@@ -223,7 +225,7 @@ class AtmosBufrObsPrep(Task):
 
         # For now, as a hack, edit the mapping files to point to the correct reference time
         # We should eventually modify them in SPOC to use Jinja templates
-        for dest in staged_mappings:
+        for dest in all_staged_mappings:
             yaml_file = YAMLFile(dest)
             try:
                 yaml_file['bufr']['variables']['timestamp']['timeoffset']['referenceTime'] = \
