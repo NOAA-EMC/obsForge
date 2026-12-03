@@ -22,8 +22,8 @@
 #include "ioda/ObsGroup.h"
 
 #include "NetCDFToIodaConverter.h"
-#include "superob.h"
-#include "util.h"
+#include "superob.h"  // NOLINT
+#include "util.h"     // NOLINT
 
 using netCDF::exceptions::NcException;
 
