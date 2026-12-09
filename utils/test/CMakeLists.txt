@@ -15,6 +15,7 @@ list( APPEND utils_test_input
   testinput/obsforge_icecjpssrr2ioda.yaml
   testinput/obsforge_insituall2ioda.yaml
   testinput/obsforge_viirsaod2ioda.yaml
+  testinput/obsforge_goesaod2ioda.yaml
   testinput/obsforge_tmsrad2ioda.yaml
 )
 
@@ -34,6 +35,7 @@ set( obsforge_utils_test_ref
   testref/icecjpssrr2ioda.test
   testref/insituall2ioda.test
   testref/viirsaod2ioda.test
+  testref/goesaod2ioda.test
   testref/tmsrad2ioda.test
 )
 
@@ -171,6 +173,14 @@ ecbuild_add_test( TARGET  test_obsforge_util_smos2ioda
 ecbuild_add_test( TARGET  test_obsforge_util_viirsaod2ioda
                   COMMAND ${CMAKE_BINARY_DIR}/bin/obsforge_obsprovider2ioda.x
                   ARGS    "../testinput/obsforge_viirsaod2ioda.yaml"
+                  LIBS    obsforge-utils
+                  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/obsproc
+                  TEST_DEPENDS test_obsforge_util_prepdata)
+
+# Test the GOES ABI AOD to IODA converter
+ecbuild_add_test( TARGET  test_obsforge_util_goesaod2ioda
+                  COMMAND ${CMAKE_BINARY_DIR}/bin/obsforge_obsprovider2ioda.x
+                  ARGS    "../testinput/obsforge_goesaod2ioda.yaml"
                   LIBS    obsforge-utils
                   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/obsproc
                   TEST_DEPENDS test_obsforge_util_prepdata)

@@ -1,0 +1,26 @@
+Reading: [goes_aod_1.nc4]
+seconds since 1970-01-01T00:00:00Z
+obsVal:
+    Min: 0.0270600002259
+    Max: 0.258240014315
+    Sum: 2.28240013123
+obsError:
+    Min: 0.0554120019078
+    Max: 0.101648002863
+    Sum: 1.25647997856
+preQc:
+    Min: 0
+    Max: 0
+    Sum: 0
+longitude:
+    Min: -137.027008057
+    Max: -136.972991943
+    Sum: -2192
+latitude:
+    Min: -0.0271879229695
+    Max: 0.0271832440048
+    Sum: -3.74242663383e-05
+datetime:
+    Min: 1702929300
+    Max: 1702929300
+    Sum: 27246868800
