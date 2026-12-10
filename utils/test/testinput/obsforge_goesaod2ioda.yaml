@@ -1,0 +1,11 @@
+provider: GOESAOD
+window begin: '2023-12-18T19:50:00Z'
+window end: '2023-12-18T20:00:00Z'
+variable: aerosolOpticalDepth
+output file: goes18_aod.ioda.nc
+input files:
+- goes_aod_1.nc4
+thinning:
+  threshold: 0
+channel: 4
+preqc: 0
