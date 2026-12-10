@@ -1,0 +1,26 @@
+Reading: [swot_l2_lr_ssh_1.nc4,swot_l2_lr_ssh_2.nc4]
+seconds since 2000-01-01T00:00:00Z
+obsVal:
+    Min: 1.227
+    Max: 2.012
+    Sum: 465.055
+obsError:
+    Min: 0.075
+    Max: 0.3575
+    Sum: 64.3703
+preQc:
+    Min: 0
+    Max: 0
+    Sum: 0
+longitude:
+    Min: -94.7609
+    Max: 75.7402
+    Sum: -211.879
+latitude:
+    Min: -1.60499
+    Max: 18.5744
+    Sum: 2148.67
+datetime:
+    Min: 809998947
+    Max: 810002337
+    Sum: 233280235660

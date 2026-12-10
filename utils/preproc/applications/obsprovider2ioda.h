@@ -20,6 +20,7 @@
 #include "../Smos2Ioda.h"
 #include "../Swot2Ioda.h"
 #include "../Viirsaod2Ioda.h"
+#include "../WaveSwot2Ioda.h"
 #include "../Tmsrad2Ioda.h"
 
 namespace obsforge {
@@ -41,6 +42,9 @@ namespace obsforge {
         conv2ioda.writeToIoda();
       } else if (provider == "SWOT") {
         Swot2Ioda conv2ioda(fullConfig, this->getComm());
+        conv2ioda.writeToIoda();
+      } else if (provider == "SWOTWAVE") {
+        WaveSwot2Ioda conv2ioda(fullConfig, this->getComm());
         conv2ioda.writeToIoda();
       } else if (provider == "GHRSST") {
         Ghrsst2Ioda conv2ioda(fullConfig, this->getComm());

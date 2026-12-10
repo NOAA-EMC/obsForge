@@ -41,15 +41,6 @@ namespace obsforge {
       // Convert errRatio from meters per day to meters per second
       errRatio /= 86400.0;
 
-      // SWH obs. error (meters) and error ratio (meters per day, defaults to "error ratio")
-      const float swhError = fullConfig_.getFloat("swh error", 0.25);
-      float swhErrRatio = fullConfig_.getFloat("swh error ratio", errRatio * 86400.0);
-      swhErrRatio /= 86400.0;
-
-      // Obs variables: ADT is the primary one, SWH is stored in the additional columns
-      const std::vector<std::string> obsVariableNames = {"absoluteDynamicTopography",
-                                                         "waveHeightSignificant"};
-
       // SSHA field: ssha_karin_2 (model wet troposphere, default) or ssha_karin (radiometer)
       // Any other field (e.g. ssh_karin, relative to the ellipsoid) would not give an ADT
       const std::string sshaName = fullConfig_.getString("ssha variable", "ssha_karin_2");
@@ -82,8 +73,7 @@ namespace obsforge {
       // Nothing to read in an empty granule
       if (nSwath == 0) {
         oops::Log::warning() << "Empty swath in " << fileName << std::endl;
-        obsforge::preproc::iodavars::IodaVars iodaVars(0, 1, floatMetadataNames, intMetadataNames,
-                                                       obsVariableNames);
+        obsforge::preproc::iodavars::IodaVars iodaVars(0, 1, floatMetadataNames, intMetadataNames);
         iodaVars.referenceDate_ = refDate;
         return iodaVars;
       }
@@ -96,17 +86,6 @@ namespace obsforge {
       std::vector<double> xover = readSwathVar<int32_t>(ncFile, "height_cor_xover", &valid);
       std::vector<double> mdt = readSwathVar<int16_t>(ncFile, "mean_dynamic_topography", &valid);
       std::vector<double> xtrack = readSwathVar<float>(ncFile, "cross_track_distance", &valid);
-
-      // SWH has its own validity so that a missing SWH never rejects the ADT observation
-      std::vector<bool> swhValid(nSwath, true);
-      std::vector<double> swh = readSwathVar<uint16_t>(ncFile, "swh_karin", &swhValid);
-      // SWH quality flag, 0 is good. Only used if present in the file.
-      std::vector<uint32_t> swhQual(nSwath, 0);
-      if (ncFile.getVars().count("swh_karin_qual")) {
-        swhQual = readSwathFlag<uint32_t>(ncFile, "swh_karin_qual", nSwath);
-      } else {
-        oops::Log::info() << "swh_karin_qual not found, SWH QC on fill values only" << std::endl;
-      }
 
       // Quality and surface flags, 0 is good/open ocean/no ice/no rain for all of them.
       // Fill values are non-zero and are rejected as well.
@@ -137,8 +116,6 @@ namespace obsforge {
       std::vector<std::vector<float>> lon2d(nLines, std::vector<float>(nPixels));
       std::vector<std::vector<float>> xtrack2d(nLines, std::vector<float>(nPixels));
       std::vector<std::vector<double>> seconds2d(nLines, std::vector<double>(nPixels));
-      std::vector<std::vector<int>> swhMask(nLines, std::vector<int>(nPixels));
-      std::vector<std::vector<double>> swh2d(nLines, std::vector<double>(nPixels));
       size_t index = 0;
       for (int i = 0; i < nLines; i++) {
         for (int j = 0; j < nPixels; j++) {
@@ -155,21 +132,12 @@ namespace obsforge {
                         sshaQual[index] == 0 && xoverQual[index] == 0 &&
                         surfaceFlag[index] == 0 && iceFlag[index] == 0 && rainFlag[index] == 0 &&
                         adt2d[i][j] > -4.0 && adt2d[i][j] < 4.0) ? 1 : 0;
-
-          // SWH QC, only at valid ADT locations
-          swh2d[i][j] = swh[index];
-          swhMask[i][j] = (mask[i][j] == 1 && swhValid[index] && swhQual[index] == 0 &&
-                           swh[index] >= 0.0 && swh[index] <= 35.0) ? 1 : 0;
           index++;
         }
       }
 
       // Superobing over (stride x stride) boxes of swath pixels
       if ( fullConfig_.has("binning") ) {
-        // SWH is binned with its own mask so that its fill values are never averaged in,
-        // empty bins come back as -9999
-        swh2d = binSwath(swh2d, swhMask);
-
         // Average the longitude as a unit vector to avoid issues at the dateline.
         // Done in double precision so that the float results do not depend on the
         // compiler's single precision trigonometric functions.
@@ -193,12 +161,10 @@ namespace obsforge {
 
         // Bins with less than "min number of obs" are set to -9999
         mask.assign(adt2d.size(), std::vector<int>(adt2d[0].size()));
-        swhMask.assign(adt2d.size(), std::vector<int>(adt2d[0].size()));
         lon2d.assign(adt2d.size(), std::vector<float>(adt2d[0].size()));
         for (size_t i = 0; i < adt2d.size(); i++) {
           for (size_t j = 0; j < adt2d[0].size(); j++) {
             mask[i][j] = (adt2d[i][j] != -9999.0) ? 1 : 0;
-            swhMask[i][j] = (mask[i][j] == 1 && swh2d[i][j] != -9999.0) ? 1 : 0;
             lon2d[i][j] = static_cast<float>(std::atan2(sinlon2d[i][j], coslon2d[i][j]) * 180.0 / M_PI);
           }
         }
@@ -211,8 +177,7 @@ namespace obsforge {
       }
 
       // Create instance of iodaVars object
-      obsforge::preproc::iodavars::IodaVars iodaVars(nobs, 1, floatMetadataNames, intMetadataNames,
-                                                     obsVariableNames);
+      obsforge::preproc::iodavars::IodaVars iodaVars(nobs, 1, floatMetadataNames, intMetadataNames);
       iodaVars.referenceDate_ = refDate;
 
       // Mission index, continues the altimeter list of Rads2Ioda
@@ -224,7 +189,6 @@ namespace obsforge {
       iodaVars.strGlobalAttr_["references"] = references;
 
       // Store into eigen arrays
-      const float missing = util::missingValue<float>();
       int loc = 0;
       for (size_t i = 0; i < mask.size(); i++) {
         for (size_t j = 0; j < mask[0].size(); j++) {
@@ -235,16 +199,6 @@ namespace obsforge {
           iodaVars.obsVal_(loc)    = adt2d[i][j];
           iodaVars.obsError_(loc)  = 0.1;  // only within DA window
           iodaVars.preQc_(loc)     = 0;
-          // SWH, missing with PreQC = 1 where it is not valid
-          if (swhMask[i][j]) {
-            iodaVars.obsValAdditional_(loc, 0)   = static_cast<float>(swh2d[i][j]);
-            iodaVars.obsErrorAdditional_(loc, 0) = swhError;
-            iodaVars.preQcAdditional_(loc, 0)    = 0;
-          } else {
-            iodaVars.obsValAdditional_(loc, 0)   = missing;
-            iodaVars.obsErrorAdditional_(loc, 0) = missing;
-            iodaVars.preQcAdditional_(loc, 0)    = 1;
-          }
           // Store optional metadata, set ocean basins to -999 for now
           iodaVars.intMetadata_.row(loc) << cycle, pass, missionIndex, -999;
           iodaVars.floatMetadata_.row(loc) << mdt2d[i][j], xtrack2d[i][j];
@@ -260,14 +214,6 @@ namespace obsforge {
         oops::Log::info() << "datetime_ is empty" << std::endl;
       } else {
         iodaVars.reDate(windowBegin_, windowEnd_, extractedDate, errRatio);
-        // reDate only inflates the primary (ADT) error, inflate the SWH error the same way
-        for (int k = 0; k < iodaVars.location_; k++) {
-          if (iodaVars.preQcAdditional_(k, 0) != 0) continue;
-          const int64_t deltaT =
-            std::abs(iodaVars.datetime_(k) - iodaVars.originalDatetime_(k));
-          // reDate moves out of window obs one second inside the window
-          if (deltaT > 1) iodaVars.obsErrorAdditional_(k, 0) += swhErrRatio * (deltaT - 1);
-        }
       }
 
       return iodaVars;
