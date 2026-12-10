@@ -1,0 +1,16 @@
+provider: SWOTWAVE
+window begin: 2025-08-31T18:00:00Z
+window end: 2025-09-01T00:00:00Z  # no redating, obs are kept as is
+binning:
+  stride: 2
+  min number of obs: 1
+output file: swot_swh_20250901.ioda.nc
+#ocean basin: RECCAP2_region_masks_all_v20221025.nc
+input files:
+- swot_l2_lr_ssh_1.nc4
+- swot_l2_lr_ssh_2.nc4
+
+test:
+  reference filename: testref/waveswot2ioda.test
+  test output filename: testoutput/waveswot2ioda.test
+  float relative tolerance: 1e-6

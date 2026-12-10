@@ -11,6 +11,7 @@ add_library(netcdf2ioda
     Smap2Ioda.h
     Rads2Ioda.h
     Swot2Ioda.h
+    WaveSwot2Ioda.h
     NetCDFToIodaConverter.h
     InsituAll2ioda.h
     IcecMirs2Ioda.h
