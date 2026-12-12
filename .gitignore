@@ -56,6 +56,12 @@ __pycache__*/
 
 # Ignore pytest working directory
 scripts/tests/tests_output
+/icec/*.nc
+/jrr_aod/*.nc
+/rads/*.nc
+/sss/*.h5
+/sss/*.nc
+/sst/*.nc
 
 # Ignore Python virtual environments
 *_test_env/
