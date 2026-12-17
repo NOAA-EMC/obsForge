@@ -39,7 +39,7 @@ namespace obsforge {
       if (provider == "RADS") {
         Rads2Ioda conv2ioda(fullConfig, this->getComm());
         conv2ioda.writeToIoda();
-      } else if (provider == "SWOT" || provider == "WAVESWOT") {
+      } else if (provider == "SWOT" || provider == "SWOTWAVE") {
         Swot2Ioda conv2ioda(fullConfig, this->getComm());
         conv2ioda.writeToIoda();
       } else if (provider == "GHRSST") {
