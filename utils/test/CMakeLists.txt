@@ -100,7 +100,7 @@ ecbuild_add_test( TARGET  test_obsforge_util_swot2ioda_nobinning
                   TEST_DEPENDS test_obsforge_util_prepdata)
 
 # Test the SWOT significant wave height to IODA converter
-ecbuild_add_test( TARGET  test_obsforge_util_swot2ioda
+ecbuild_add_test( TARGET  test_obsforge_util_swotwave2ioda
                   COMMAND ${CMAKE_BINARY_DIR}/bin/obsforge_obsprovider2ioda.x
                   ARGS    "../testinput/obsforge_swotwave2ioda.yaml"
                   LIBS    netcdf2ioda
@@ -108,7 +108,7 @@ ecbuild_add_test( TARGET  test_obsforge_util_swot2ioda
                   TEST_DEPENDS test_obsforge_util_prepdata)
 
 # Test the SWOT significant wave height to IODA converter without superobing
-ecbuild_add_test( TARGET  test_obsforge_util_swot2ioda_nobinning
+ecbuild_add_test( TARGET  test_obsforge_util_swot2waveioda_nobinning
                   COMMAND ${CMAKE_BINARY_DIR}/bin/obsforge_obsprovider2ioda.x
                   ARGS    "../testinput/obsforge_swotwave2ioda_nobinning.yaml"
                   LIBS    netcdf2ioda
