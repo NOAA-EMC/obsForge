@@ -3,8 +3,8 @@ list( APPEND utils_test_input
   testinput/obsforge_rads2ioda.yaml
   testinput/obsforge_swot2ioda.yaml
   testinput/obsforge_swot2ioda_nobinning.yaml
-  testinput/obsforge_waveswot2ioda.yaml
-  testinput/obsforge_waveswot2ioda_nobinning.yaml
+  testinput/obsforge_swotwave2ioda.yaml
+  testinput/obsforge_swotwave2ioda_nobinning.yaml
   testinput/obsforge_ghrsst2ioda.yaml
   testinput/obsforge_rtofstmp.yaml
   testinput/obsforge_rtofssal.yaml
@@ -24,8 +24,8 @@ set( obsforge_utils_test_ref
   testref/rads2ioda.test
   testref/swot2ioda.test
   testref/swot2ioda_nobinning.test
-  testref/waveswot2ioda.test
-  testref/waveswot2ioda_nobinning.test
+  testref/swotwave2ioda.test
+  testref/swotwave2ioda_nobinning.test
   testref/ghrsst2ioda.test
   testref/rtofstmp.test
   testref/rtofssal.test
@@ -100,17 +100,17 @@ ecbuild_add_test( TARGET  test_obsforge_util_swot2ioda_nobinning
                   TEST_DEPENDS test_obsforge_util_prepdata)
 
 # Test the SWOT significant wave height to IODA converter
-ecbuild_add_test( TARGET  test_obsforge_util_waveswot2ioda
+ecbuild_add_test( TARGET  test_obsforge_util_swot2ioda
                   COMMAND ${CMAKE_BINARY_DIR}/bin/obsforge_obsprovider2ioda.x
-                  ARGS    "../testinput/obsforge_waveswot2ioda.yaml"
+                  ARGS    "../testinput/obsforge_swotwave2ioda.yaml"
                   LIBS    netcdf2ioda
                   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/obsproc
                   TEST_DEPENDS test_obsforge_util_prepdata)
 
 # Test the SWOT significant wave height to IODA converter without superobing
-ecbuild_add_test( TARGET  test_obsforge_util_waveswot2ioda_nobinning
+ecbuild_add_test( TARGET  test_obsforge_util_swot2ioda_nobinning
                   COMMAND ${CMAKE_BINARY_DIR}/bin/obsforge_obsprovider2ioda.x
-                  ARGS    "../testinput/obsforge_waveswot2ioda_nobinning.yaml"
+                  ARGS    "../testinput/obsforge_swotwave2ioda_nobinning.yaml"
                   LIBS    netcdf2ioda
                   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/obsproc
                   TEST_DEPENDS test_obsforge_util_prepdata)
