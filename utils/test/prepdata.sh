@@ -55,5 +55,6 @@ cdl2nc4 ghrsst_sst_ma_202103241540.nc4 ${project_source_dir}/testdata/ghrsst_sst
 cdl2nc4 ghrsst_sst_ma_202103241550.nc4 ${project_source_dir}/testdata/ghrsst_sst_ma_202103241550.cdl
 cdl2nc4 viirs_aod_1.nc4 ${project_source_dir}/testdata/viirs_aod_1.cdl
 cdl2nc4 viirs_aod_2.nc4 ${project_source_dir}/testdata/viirs_aod_2.cdl
+cdl2nc4 goes_aod_1.nc4 ${project_source_dir}/testdata/goes_aod_1.cdl
 cdl2nc4 tms_rad_1.nc4 ${project_source_dir}/testdata/tms_rad_1.cdl
 cdl2nc4 tms_rad_2.nc4 ${project_source_dir}/testdata/tms_rad_2.cdl

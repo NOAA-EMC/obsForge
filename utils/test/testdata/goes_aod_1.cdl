@@ -1,0 +1,65 @@
+netcdf goes_aod_1 {
+dimensions:
+    y = 4 ;
+    x = 4 ;
+
+variables:
+    ushort AOD(y, x) ;
+        AOD:_FillValue = 65535US ;
+        AOD:long_name = "ABI L2+ Aerosol Optical Depth at 550 nm" ;
+        AOD:valid_range = 0US, 65530US ;
+        AOD:scale_factor = 7.706e-05f ;
+        AOD:add_offset = -0.05f ;
+        AOD:units = "1" ;
+        AOD:grid_mapping = "goes_imager_projection" ;
+        AOD:ancillary_variables = "DQF" ;
+
+    ubyte DQF(y, x) ;
+        DQF:_FillValue = 255UB ;
+        DQF:long_name = "ABI L2+ Aerosol Optical Depth data quality flags" ;
+        DQF:valid_range = 0UB, 3UB ;
+        DQF:units = "1" ;
+        DQF:flag_values = 0UB, 1UB, 2UB, 3UB ;
+        DQF:flag_meanings = "high_quality_retrieval_qf medium_quality_retrieval_qf low_quality_retrieval_qf no_retrieval_qf" ;
+
+    double t ;
+        t:long_name = "J2000 epoch mid-point between the start and end image scan in seconds" ;
+        t:units = "seconds since 2000-01-01 12:00:00" ;
+
+    short x(x) ;
+        x:scale_factor = 5.6e-05f ;
+        x:add_offset = -0.151844f ;
+        x:units = "rad" ;
+
+    short y(y) ;
+        y:scale_factor = -5.6e-05f ;
+        y:add_offset = 0.151844f ;
+        y:units = "rad" ;
+
+    int goes_imager_projection ;
+        goes_imager_projection:grid_mapping_name = "geostationary" ;
+        goes_imager_projection:perspective_point_height = 35786023. ;
+        goes_imager_projection:semi_major_axis = 6378137. ;
+        goes_imager_projection:semi_minor_axis = 6356752.31414 ;
+        goes_imager_projection:latitude_of_projection_origin = 0. ;
+        goes_imager_projection:longitude_of_projection_origin = -137. ;
+        goes_imager_projection:sweep_angle_axis = "x" ;
+
+data:
+    AOD =
+        1000, 1500, 2000, 2500,
+        1500, 2000, 2500, 3000,
+        2000, 2500, 3000, 3500,
+        2500, 3000, 3500, 4000 ;
+
+    DQF =
+        0, 0, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 0, 0 ;
+
+    t = 756201300. ;
+
+    x = 2710, 2711, 2712, 2713 ;
+    y = 2710, 2711, 2712, 2713 ;
+}
