@@ -1,0 +1,27 @@
+Reading: [swot_l2_lr_ssh_3.nc4,swot_l2_lr_ssh_1.nc4,swot_l2_lr_ssh_2.nc4]
+Reading: [swot_l2_lr_ssh_3.nc4,swot_l2_lr_ssh_1.nc4,swot_l2_lr_ssh_2.nc4]
+seconds since 2000-01-01T00:00:00Z
+obsVal:
+    Min: 1.207
+    Max: 2.102
+    Sum: 2953.4
+obsError:
+    Min: 0.05
+    Max: 0.399
+    Sum: 404.378
+preQc:
+    Min: 0
+    Max: 0
+    Sum: 0
+longitude:
+    Min: -94.7625
+    Max: 75.7415
+    Sum: -8656.78
+latitude:
+    Min: -1.61394
+    Max: 75.2639
+    Sum: 63442.5
+datetime:
+    Min: 809998947
+    Max: 810825153
+    Sum: 1469140632234
